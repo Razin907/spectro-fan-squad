@@ -30,7 +30,7 @@ Data primer `data/sesi_primer/` (`data_hash = c4949d6dc75b47c6c569dcdfc5812f3f`,
 | Model | Jalur | Seed | `val_auroc` *(utama)* | `val_acc` | `val_macro_f1` | Durasi (s) |
 | --- | --- | --- | --- | --- | --- | --- |
 | Pembanding non-DL tim (`Isolation Forest pada MFCC`, `results/baseline/`) | `baseline` | 1 | **0.650720** | 0.298611 | 0.268962 | 8.3 |
-| **Transformer (`123450096`, `PatchTransformer` MPM)** | `trf` | 1 | **0.558899** | **0.333333** | **0.317401** | 272.6 |
+| **Transformer (`123450096`, `PatchTransformer` MPM)** | `trf` | 1 | **0.558899** | **0.333333** | **0.317401** | 16.9 |
 
 ### Rincian AUROC validasi per jenis gangguan (diagnosis awal)
 
