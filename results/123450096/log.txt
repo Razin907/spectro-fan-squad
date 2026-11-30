@@ -1,0 +1,73 @@
+Uji Jalur Transformer (123450096) pada Data Simulasi (commit 2ae6598, --seed 1)
+Catatan: direproduksi pada salinan terisolasi commit 2ae6598 agar artefak data primer di results/123450096/ tidak tertimpa.
+
+$ python models/123450096/run.py --seed 1
+[nyata] tugas=klasifikasi  X_latih=(162, 100, 64)  X_val=(252, 100, 64)  keluaran=2  parameter=108,866
+  epoch   1/30  loss_latih=1.6126  loss_val=0.6340  skor_val=0.4826
+  epoch   2/30  loss_latih=1.4333  loss_val=0.7401  skor_val=0.5114
+  epoch   3/30  loss_latih=1.4048  loss_val=0.7488  skor_val=0.4902
+  epoch   4/30  loss_latih=1.4117  loss_val=0.6767  skor_val=0.4757
+  epoch   5/30  loss_latih=1.3868  loss_val=0.6851  skor_val=0.4603
+  epoch   6/30  loss_latih=1.3856  loss_val=0.6826  skor_val=0.4373
+  epoch   7/30  loss_latih=1.3807  loss_val=0.6790  skor_val=0.4612
+  epoch   8/30  loss_latih=1.3764  loss_val=0.6914  skor_val=0.4735
+  epoch   9/30  loss_latih=1.3775  loss_val=0.7022  skor_val=0.4999
+  epoch  10/30  loss_latih=1.3769  loss_val=0.6951  skor_val=0.5187
+  epoch  11/30  loss_latih=1.3759  loss_val=0.6874  skor_val=0.4947
+  epoch  12/30  loss_latih=1.3749  loss_val=0.6882  skor_val=0.4682
+  epoch  13/30  loss_latih=1.3737  loss_val=0.6882  skor_val=0.4858
+  epoch  14/30  loss_latih=1.3746  loss_val=0.6872  skor_val=0.5026
+  epoch  15/30  loss_latih=1.3729  loss_val=0.6862  skor_val=0.5223
+  epoch  16/30  loss_latih=1.3734  loss_val=0.6900  skor_val=0.5118
+  epoch  17/30  loss_latih=1.3735  loss_val=0.6924  skor_val=0.4877
+  epoch  18/30  loss_latih=1.3728  loss_val=0.6900  skor_val=0.4820
+  epoch  19/30  loss_latih=1.3729  loss_val=0.6858  skor_val=0.4802
+  epoch  20/30  loss_latih=1.3721  loss_val=0.6830  skor_val=0.4561
+  epoch  21/30  loss_latih=1.3721  loss_val=0.6848  skor_val=0.4651
+  epoch  22/30  loss_latih=1.3721  loss_val=0.6902  skor_val=0.4820
+  epoch  23/30  loss_latih=1.3726  loss_val=0.6923  skor_val=0.4956
+  berhenti awal pada epoch 23 (patience 8)
+{"val_acc": 0.52381, "val_macro_f1": 0.522335} -> results\123450096\metrics.json
+
+$ python tools/nilai_auroc.py --nim 123450096 --model trf --seed 1
+{"val_auroc": 0.529128} -> results/123450096/auroc.json
+
+Pemeriksaan Bentuk Masukan & Keluaran (Data Simulasi)
+Masukan dari src.protokol.data.muat():
+  X_train : (162, 100, 64) (float32) | y_train : (162,) (int64), unik={0: 162}
+  X_val   : (252, 100, 64) (float32) | y_val   : (252,) (int64), unik={0: 144, 1: 108}
+  X_test  : (198, 100, 64) (float32) | y_test  : (198,) (int64), unik={0: 90, 1: 108}
+Forward PatchTransformer:
+  masukan (4, 100, 64) -> keluaran logits (4, 2) (parameter=108,866)
+Keluaran berkas validasi:
+  results/123450096/pred_val.npy      : (252,) (int64), distribusi={0: 94, 1: 158}
+  results/123450096/pred_val_skor.npy : (252,) (float32), rentang=[0.439707, 0.555540]
+
+=== Ringkasan Artefak JSON pada commit 2ae6598 ===
+metrics.json:
+{
+  "metrik": {
+    "val_acc": 0.52381,
+    "val_macro_f1": 0.522335
+  },
+  "seed": 1,
+  "data_hash": "922eddb536c7f5bcd3433be03c7ddbb1",
+  "perangkat": "cpu laptop",
+  "model": "trf",
+  "n_val": 252,
+  "n_test": 0,
+  "durasi_detik": 26.4
+}
+
+auroc.json:
+{
+  "model": "trf",
+  "seed": 1,
+  "metrik": {
+    "val_auroc": 0.529128
+  },
+  "n_val": 252,
+  "n_pos_val": 108,
+  "n_neg_val": 144,
+  "sumber_skor": "pred_val_skor.npy"
+}
