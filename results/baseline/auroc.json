@@ -2,10 +2,10 @@
   "model": "baseline",
   "seed": 1,
   "metrik": {
-    "val_auroc": 0.65072
+    "val_auroc": 0.688014
   },
-  "n_val": 144,
-  "n_pos_val": 108,
-  "n_neg_val": 36,
+  "n_val": 126,
+  "n_pos_val": 54,
+  "n_neg_val": 72,
   "sumber_skor": "pred_val_skor.npy"
 }
