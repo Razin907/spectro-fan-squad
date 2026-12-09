@@ -1,0 +1,44 @@
+$ python models/123450096/run.py --seed 1
+[trf-mpm] X_latih_normal=(63, 100, 64)  X_val=(126, 100, 64)  mask_ratio=0.20  agregasi=mean_max  parameter=150,400
+  epoch   1/80  mse_latih=1.3177
+  epoch  10/80  mse_latih=0.8807
+  epoch  20/80  mse_latih=0.8266
+  epoch  30/80  mse_latih=0.8293
+  epoch  40/80  mse_latih=0.7462
+  epoch  50/80  mse_latih=0.7827
+  epoch  60/80  mse_latih=0.7679
+  epoch  70/80  mse_latih=0.7128
+  epoch  80/80  mse_latih=0.6602
+{"val_acc": 0.666667, "val_macro_f1": 0.61008} → results\123450096\metrics.json
+$ python tools/nilai_auroc.py --nim 123450096 --model trf --seed 1
+{"val_auroc": 0.72608} -> C:\Users\Lenovo\workbench-workspace\capstone-deep-learning\results\123450096\auroc.json
+
+$ python models/123450096/run.py --seed 2
+[trf-mpm] X_latih_normal=(63, 100, 64)  X_val=(126, 100, 64)  mask_ratio=0.20  agregasi=mean_max  parameter=150,400
+  epoch   1/80  mse_latih=1.3559
+  epoch  10/80  mse_latih=0.8595
+  epoch  20/80  mse_latih=0.8647
+  epoch  30/80  mse_latih=0.8128
+  epoch  40/80  mse_latih=0.8307
+  epoch  50/80  mse_latih=0.7583
+  epoch  60/80  mse_latih=0.7564
+  epoch  70/80  mse_latih=0.7643
+  epoch  80/80  mse_latih=0.7044
+{"val_acc": 0.68254, "val_macro_f1": 0.623206} → results\123450096\metrics.json
+$ python tools/nilai_auroc.py --nim 123450096 --model trf --seed 2
+{"val_auroc": 0.722479} -> C:\Users\Lenovo\workbench-workspace\capstone-deep-learning\results\123450096\auroc.json
+
+$ python models/123450096/run.py --seed 3
+[trf-mpm] X_latih_normal=(63, 100, 64)  X_val=(126, 100, 64)  mask_ratio=0.20  agregasi=mean_max  parameter=150,400
+  epoch   1/80  mse_latih=1.4056
+  epoch  10/80  mse_latih=0.8951
+  epoch  20/80  mse_latih=0.7943
+  epoch  30/80  mse_latih=0.7783
+  epoch  40/80  mse_latih=0.7734
+  epoch  50/80  mse_latih=0.7376
+  epoch  60/80  mse_latih=0.7259
+  epoch  70/80  mse_latih=0.7292
+  epoch  80/80  mse_latih=0.7368
+{"val_acc": 0.674603, "val_macro_f1": 0.616623} → results\123450096\metrics.json
+$ python tools/nilai_auroc.py --nim 123450096 --model trf --seed 3
+{"val_auroc": 0.718621} -> C:\Users\Lenovo\workbench-workspace\capstone-deep-learning\results\123450096\auroc.json
