@@ -40,9 +40,7 @@ JALUR = "trf"                                   # cnn | tl | rnn | trf | ae
 N_MELS = 64                                     # masukan tim: log-mel 64 pita
 
 
-# ---------------------------------------------------------------------------
 # Utilitas data
-# ---------------------------------------------------------------------------
 def _rapikan_input(X: np.ndarray, n_mels: int = N_MELS) -> np.ndarray:
     """Kembalikan X berbentuk [N, waktu, pita] dari beberapa bentuk yang lazim."""
     X = np.asarray(X, dtype=np.float32)
@@ -89,9 +87,8 @@ def _muat_data() -> tuple[np.ndarray, ...]:
     return tuple(hasil)
 
 
-# ---------------------------------------------------------------------------
+
 # Model: Masked Patch Reconstruction Transformer
-# ---------------------------------------------------------------------------
 class PatchTransformer(nn.Module):
     """Transformer encoder untuk rekonstruksi patch waktu log-mel yang di-mask."""
 
@@ -180,9 +177,9 @@ class PatchTransformer(nn.Module):
         return pred, target
 
 
-# ---------------------------------------------------------------------------
+
 # Latih dan skor anomali
-# ---------------------------------------------------------------------------
+
 def _set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
@@ -258,8 +255,9 @@ def _hitung_skor_anomali(
     X: np.ndarray,
     batch: int,
     tanpa_mask: bool = False,
+    agregasi: str = "mean_max",
 ) -> np.ndarray:
-    """Skor anomali deterministik: rata-rata MSE rekonstruksi leave-one-patch-out."""
+    """Skor anomali deterministik berbasis galat rekonstruksi MSE antar-patch."""
     model.eval()
     X_t = torch.from_numpy(np.ascontiguousarray(X)).float()
     skor_semua: list[np.ndarray] = []
@@ -268,23 +266,34 @@ def _hitung_skor_anomali(
             xb = X_t[i : i + batch]
             if tanpa_mask:
                 pred, target = model(xb, mask=None)
-                err = ((pred - target) ** 2).mean(dim=(1, 2))
+                err_mat = ((pred - target) ** 2).mean(dim=2)
             else:
                 n_token = model.patchify(xb[:1]).size(1)
-                err_akum = torch.zeros(len(xb), dtype=torch.float32)
+                errs: list[torch.Tensor] = []
                 for p in range(n_token):
                     mask = torch.zeros((len(xb), n_token), dtype=torch.bool)
                     mask[:, p] = True
                     pred, target = model(xb, mask=mask)
-                    err_akum += ((pred[:, p, :] - target[:, p, :]) ** 2).mean(dim=1)
-                err = err_akum / float(n_token)
+                    errs.append(((pred[:, p, :] - target[:, p, :]) ** 2).mean(dim=1))
+                err_mat = torch.stack(errs, dim=1)
+
+            if agregasi == "mean":
+                err = err_mat.mean(dim=1)
+            elif agregasi == "max":
+                err = err_mat.max(dim=1).values
+            elif agregasi == "top3":
+                k = min(3, err_mat.size(1))
+                err = err_mat.topk(k, dim=1).values.mean(dim=1)
+            elif agregasi == "mean_max":
+                err = 0.5 * err_mat.mean(dim=1) + 0.5 * err_mat.max(dim=1).values
+            else:
+                raise ValueError(f"agregasi tidak dikenal: {agregasi}")
             skor_semua.append(err.numpy().astype(np.float32))
     return np.concatenate(skor_semua, axis=0)
 
 
-# ---------------------------------------------------------------------------
+
 # Penilaian (selalu lewat src.common.evaluate)
-# ---------------------------------------------------------------------------
 def _jalankan_evaluasi(
     out: Path,
     pred_test: np.ndarray | None,
@@ -314,9 +323,8 @@ def _jalankan_evaluasi(
     )
 
 
-# ---------------------------------------------------------------------------
+
 # Program utama
-# ---------------------------------------------------------------------------
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seed", type=int, required=True)
@@ -334,7 +342,8 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--weight-decay", type=float, default=1e-2)
-    ap.add_argument("--mask-ratio", type=float, default=0.4, help="rasio patch yang di-mask saat latih")
+    ap.add_argument("--mask-ratio", type=float, default=0.2, help="rasio patch yang di-mask saat latih")
+    ap.add_argument("--agregasi", choices=("mean", "max", "top3", "mean_max"), default="mean_max", help="agregasi MSE antar-patch")
     ap.add_argument("--persentil-ambang", type=float, default=95.0, help="persentil ambang dari skor latih normal")
     ap.add_argument("--cetak", type=int, default=10, help="cetak log tiap N epoch")
     ap.add_argument("--tanpa-posisi", action="store_true", help="ablation: tanpa positional encoding")
@@ -370,21 +379,21 @@ def main() -> None:
     jumlah_parameter = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(
         f"[trf-mpm] X_latih_normal={Xtr.shape}  X_val={Xva.shape}  "
-        f"mask_ratio={0.0 if a.tanpa_mask else a.mask_ratio:.2f}  parameter={jumlah_parameter:,}",
+        f"mask_ratio={0.0 if a.tanpa_mask else a.mask_ratio:.2f}  agregasi={a.agregasi}  parameter={jumlah_parameter:,}",
         flush=True,
     )
 
     model = _latih_one_class(model, Xtr, a)
 
-    skor_tr = _hitung_skor_anomali(model, Xtr, a.batch, tanpa_mask=a.tanpa_mask)
-    skor_va = _hitung_skor_anomali(model, Xva, a.batch, tanpa_mask=a.tanpa_mask)
+    skor_tr = _hitung_skor_anomali(model, Xtr, a.batch, tanpa_mask=a.tanpa_mask, agregasi=a.agregasi)
+    skor_va = _hitung_skor_anomali(model, Xva, a.batch, tanpa_mask=a.tanpa_mask, agregasi=a.agregasi)
     ambang = float(np.percentile(skor_tr, a.persentil_ambang))
     pred_val = (skor_va > ambang).astype(np.int64)
 
     pred_test = None
     skor_test = None
     if a.final and Xte is not None and yte is not None:
-        skor_test = _hitung_skor_anomali(model, Xte, a.batch, tanpa_mask=a.tanpa_mask)
+        skor_test = _hitung_skor_anomali(model, Xte, a.batch, tanpa_mask=a.tanpa_mask, agregasi=a.agregasi)
         pred_test = (skor_test > ambang).astype(np.int64)
 
     durasi = time.time() - t0

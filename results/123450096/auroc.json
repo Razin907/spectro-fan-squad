@@ -1,11 +1,11 @@
 {
   "model": "trf",
-  "seed": 1,
+  "seed": 3,
   "metrik": {
-    "val_auroc": 0.558899
+    "val_auroc": 0.718621
   },
-  "n_val": 144,
-  "n_pos_val": 108,
-  "n_neg_val": 36,
+  "n_val": 126,
+  "n_pos_val": 54,
+  "n_neg_val": 72,
   "sumber_skor": "pred_val_skor.npy"
 }
