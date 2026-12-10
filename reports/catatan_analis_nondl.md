@@ -32,6 +32,7 @@ Skrip [`tools/pembanding_iforest.py`](../tools/pembanding_iforest.py) menjalanka
 **Kesimpulan:** Menambah `Delta` pada MFCC meningkatkan pemisahan kondisi (`0.8750 → 0.8958`) terutama pada `sendok` (`0.8750 → 0.9167`) dan skor maks `kertas` (`0.7500 → 0.8750`), sedangkan `Log-Mel mean+std` (64 pita tanpa kompresi DCT) memberi sinyal purwarupa non-DL yang lebih kuat (`cond_mean = 0.9583`, `kertas = 0.7500`) karena tidak membuang detail pita frekuensi tinggi.
 
 ### Pemantauan `kertas` vs `sendok` / `selang`
+
 - Pada tingkat kondisi (`S1` rata-rata jendela), Isolation Forest MFCC+Delta mendeteksi **`selang` (`1.0000`)** dan **`sendok` (`0.9167` s.d. `0.9583`)** dengan sangat baik, tetapi **`kertas` (`0.6250` s.d. `0.7500`)** paling sulit karena gesekan karton di `no=40` hanya memuncak di sebagian jendela dan didominasi energi frekuensi tinggi (`>2 kHz`) yang terkompresi oleh proyeksi 13 koefisien MFCC.
 
 ---

@@ -10,59 +10,71 @@ datasetnya. Starter ini tidak memuat dataset apa pun; yang dibakukan adalah **ca
 mengevaluasi dan melaporkan**, sehingga lima model tim dibandingkan secara adil dan hasilnya
 dapat direproduksi.
 
-## Reproduksi Tim 14 (Spectro Fan Squad — Deteksi Anomali Suara Mesin)
+## Tim 14 (Spectro Fan Squad): Deteksi Anomali Suara Mesin
 
-| Jalur | Pemilik / Skrip | Deskripsi |
-| --- | --- | --- |
-| `baseline` | `tools/pembanding_iforest.py` | Pembanding non-DL: Isolation Forest pada 13 MFCC + delta |
-| `ae` | `models/123450013/run.py` | Autoencoder (Azzahra Putri Kamilah, 123450013) |
-| `cnn` | `models/123450027/run.py` | CNN 2D pada log-mel (123450027) |
-| `trf` | `models/123450096/run.py` | Masked Patch Reconstruction Transformer (Razin Hafid Hamdi, 123450096) |
-| `tl` | `models/123450112/run.py` | Transfer Learning ResNet18 + One-Class SVM (123450112) |
+**Pertanyaan yang dijawab:** Apakah model *deep learning* dan pembanding non-DL dapat mendeteksi gangguan mekanik kipas dan pompa dari klip audio 1 detik dengan pelatihan *normal-only*, serta seberapa besar dampak koreksi sinkronisasi label (`+2` dan aturan `selang-pompa-mati = normal`) terhadap hasil evaluasi?
 
-### Langkah reproduksi
+### Anggota tim & jalur model
 
-1. **Pasang dependensi:**
+| NIM | Nama | Jalur | Skrip |
+| --- | --- | --- | --- |
+| `123450013` | Azzahra Putri Kamilah | Autoencoder (`ae`) | `models/123450013/run.py` |
+| `123450027` | - | CNN 2D (`cnn`) | `models/123450027/run.py` |
+| `123450096` | Razin Hafid Hamdi | Masked Patch Transformer (`trf`) | `models/123450096/run.py` |
+| `123450112` | - | Transfer Learning ResNet18 (`tl`) | `models/123450112/run.py` |
+| Tim (Analis) | - | Pembanding non-DL (`baseline`: Isolation Forest MFCC) | `tools/pembanding_iforest.py` |
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+### Data meja dan protokol
 
-2. **Siapkan data primer meja:**
-   Ekstrak arsip sesi primer ke folder `data/sesi_primer/` (16 berkas sesuai daftar di `data/MANIFEST.json` dan catatan di `data/CATATAN-SESI.md`). Pastikan sidik data (`data_hash`) yang dihasilkan adalah `c4949d6dc75b47c6c569dcdfc5812f3f`.
+- **Data primer:** rekaman meja uji nyata `sesi-20261117-181631` (lanjutan `sesi-20261117-181527`, `data/sesi_primer/`, 16 berkas di `data/MANIFEST.json`, `data_hash = c4949d6dc75b47c6c569dcdfc5812f3f`).
+- **Pembersihan & label:** 76 kondisi terekam (`no=5..80`) disaring menjadi 66 kondisi valid setelah mengeluarkan 4 kondisi putus Wi-Fi ESP32 (`no=12, 13, 21, 22`) dan 6 kondisi tanpa pasangan geser `+2` (`no=5, 6, 14, 15, 23, 24`). Label `0` = `normal` (termasuk `ujung selang pompa terangkat dari air` saat `pompa=0`); `1` = gangguan aktif (`kertas menyentuh baling kipas`, `benda logam jatuh di meja`, atau `ujung selang pompa` saat `pompa=200`).
+- **Pemisahan & praproses:** split per `ulangan` (`1, 3` latih normal 63 jendela / `5` validasi 126 jendela / `2, 4` uji 216 jendela). Audio 48 kHz diturunkan ke 16 kHz (FIR), 1 detik pertama dibuang, dipotong per 1 detik (geser 0,5 s) menjadi log-mel `(100, 64)`, dinormalisasi dari statistik latih saja, dengan metrik utama **`val_auroc`** (rincian lengkap di [src/protokol/PROTOKOL.md](src/protokol/PROTOKOL.md)).
 
-3. **Periksa split protokol (pastikan nol kebocoran kondisi):**
+### Tabel komparasi 3 seed (validasi `ulangan-5`, tanpa `--final`)
 
-   ```bash
-   python -m src.protokol.data
-   ```
+| Jalur | Model | `val_auroc` *(3 seed / ringkas)* | `val_acc` *(seed 3)* | `val_macro_f1` *(seed 3)* |
+| --- | --- | --- | ---: | ---: |
+| `baseline` | Isolation Forest (MFCC+Delta) | `0.6940 ± 0.0048` *(kondisi: `0.9028 ± 0.0099`)* | `0.6825` | `0.6385` |
+| `ae` (`123450013`) | Conv2D Autoencoder | `0.7576 ± 0.0652` *(seed 3: `0.6824`)* | `0.7063` | `0.6589` |
+| `cnn` (`123450027`) | Conv2D AE | `0.6988 ± 0.0018` *(seed 3: `0.6970`)* | `0.6508` | `0.5915` |
+| `trf` (`123450096`) | Masked Patch Transformer | `0.7224 ± 0.0030` *(seed 3: `0.7186`)* | `0.6746` | `0.6166` |
+| `tl` (`123450112`) | ResNet18 + FeatAE | `0.7618 ± 0.0053` *(seed 3: `0.7590`)* | `0.6508` | `0.6476` |
 
-   Skrip `src/protokol/data.py` menurunkan audio 48 kHz ke 16 kHz, membuang 1 detik pertama tiap kondisi, memotong klip 1 detik (geser 0,5 detik) menjadi log-mel `(100, 64)`, mengeluarkan kondisi putus Wi-Fi ESP32 (`no` 12, 13, 21, 22) serta kondisi tanpa pasangan geser `+2`, lalu memisahkannya per `ulangan` (`1` dan `3` untuk latih normal 63 jendela, `5` untuk validasi 126 jendela, serta `2` dan `4` untuk uji 216 jendela).
+### Batas berlaku data
 
-4. **Jalankan seluruh jalur & bangkitkan tabel komparasi:**
+- Seluruh data berasal dari satu sesi rekaman (`sesi-20261117-181631`, `ulangan` 1-5 pada satu hari), sehingga belum diuji pada sesi atau hari yang berbeda.
+- Validasi `ulangan-5` hanya terdiri dari 14 kondisi (`8` normal, `6` anomali), sehingga peringkat antarmodel bisa berubah pada variasi data kecil.
+- Pembuangan 1 detik awal memotong puncak benturan sesaat pada `no=14, 62, 64`, dan separuh kondisi selang pompa berada pada `pompa=0` (lihat [data/CATATAN-SESI.md](data/CATATAN-SESI.md)).
 
-   ```bash
-   python run_all.py --seeds 1            # Sprint 1 (1 seed)
-   python run_all.py --seeds 1 2 3        # Sprint 2 (3 seed konfigurasi akhir)
-   python run_all.py --seeds 1 2 3 --final # Sprint akhir (evaluasi data uji sekali)
-   ```
+**Dokumen terkait:** [reports/tim.md](reports/tim.md) | [reports/hasil_komparasi.md](reports/hasil_komparasi.md) | [src/protokol/PROTOKOL.md](src/protokol/PROTOKOL.md) | [AI_LOG.md](AI_LOG.md)
 
-   *(Di PowerShell Windows bila konsol bukan UTF-8, jalankan `$env:PYTHONIOENCODING="utf-8"` terlebih dahulu.)*
+## Cara menjalankan ulang
 
-5. **Atau jalankan jalur tertentu secara terpisah:**
+```bash
+git clone https://github.com/Razin907/spectro-fan-squad.git
+cd spectro-fan-squad
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 
-   ```bash
-   python tools/pembanding_iforest.py --seed 1
-   python models/<nim>/run.py --seed 1
-   python tools/nilai_auroc.py --nim <nim> --model <jalur> --seed 1
-   ```
+# Siapkan data primer meja (16 berkas sesi-20261117-181631) ke data/sesi_primer/ sesuai data/MANIFEST.json
+python -m src.protokol.data
+python -m pytest -q
 
-**Keluaran yang dihasilkan:** `results/<nim>/metrics.json`, `results/<nim>/auroc.json`, `results/baseline/metrics.json`, `results/baseline/auroc.json`, serta tabel komparasi di `reports/hasil_komparasi.md`.
+# Reproduksi seluruh jalur & tabel komparasi (3 seed, tanpa data uji)
+python run_all.py --seeds 1 2 3
+
+# Uji purwarupa B-min pada data validasi
+python purwarupa/inferensi.py --contoh-val
+```
+
+*(Di PowerShell Windows bila konsol bukan UTF-8, jalankan `$env:PYTHONIOENCODING="utf-8"` terlebih dahulu.)*
 
 ## Purwarupa B-min
 
 - **Jalur terpilih:** `baseline` (Isolation Forest pada 13 MFCC + Delta, 52 fitur), diekspor ke `purwarupa/model.joblib` bersama skrip `purwarupa/inferensi.py`.
-- **Alasan pemilihan:** pada protokol Sprint 2 (3 seed `1, 2, 3`), jalur ini mencapai AUROC per kondisi `0.9028 ± 0.0099` (AUROC per jendela `0.6940 ± 0.0048`), hanya memakai data normal saat pelatihan (tanpa contoh anomali), dan berjalan ringan di CPU dibanding `ae` (`cond_auroc` `0.7500`), `trf` (`0.7500`, perlu 10 kali *forward pass* per jendela), serta `tl` (ResNet18 terlalu berat).
+- **Alasan pemilihan:** pada protokol Sprint 2 (3 seed `1, 2, 3`), jalur ini mencapai AUROC per kondisi `0.9028 ± 0.0099` (AUROC per jendela `0.6940 ± 0.0048`), hanya memakai data normal saat pelatihan (tanpa contoh anomali), dan berjalan ringan di CPU dibanding `ae` (`cond_auroc` `0.7500`), `trf` (`0.7500`, perlu 10 kali inferensi patch per jendela), serta `tl` (ResNet18 terlalu berat).
 - **Ukuran berkas dan latensi CPU:** `216.5 KB` (`purwarupa/model.joblib`), dengan latensi rata-rata `55.42 ms` per jendela 1 detik di CPU (diukur pada 126 jendela validasi).
 - **Ambang keputusan:** `0.0000` pada skor `-decision_function` (setara persentil ke-95 skor data latih normal `ulangan-1` dan `ulangan-3`, `contamination = 0.05`).
 
