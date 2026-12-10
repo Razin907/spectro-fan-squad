@@ -23,6 +23,11 @@ B"); bedakan fakta eksperimen, interpretasi, dan dugaan.
 Model mana yang layak untuk anggaran komputasi ini, dengan alasan dari bukti dan batas
 berlakunya.
 
+### Purwarupa B-min
+- **Jalur terpilih:** Isolation Forest pada MFCC + Delta (`purwarupa/model.joblib` + `purwarupa/inferensi.py`).
+- **Alasan pemilihan:** mencapai AUROC per kondisi 3-seed `0.9028 ± 0.0099` (AUROC jendela `0.6940 ± 0.0048`), dilatih hanya pada data normal tanpa contoh anomali, dan lebih ringan di CPU dibanding jalur DL (`ae` `0.7500`, `trf` `0.7500`, serta `tl` ResNet18 yang terlalu berat).
+- **Ukuran & latensi CPU:** `216.5 KB`, latensi rata-rata `55.42 ms` per jendela 1 detik (126 jendela validasi `ulangan-5`), ambang `0.0000` (persentil ke-95 data latih normal).
+
 ## Pembagian kerja
 | Anggota | NIM | Jalur | Tugas sampingan | Bagian laporan yang ditulis |
 |---|---|---|---|---|
