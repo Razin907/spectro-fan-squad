@@ -7,6 +7,7 @@ sesi/**/audio/**/*.wav
 *.pth
 *.ckpt
 __pycache__/
+*.pyc
 .ipynb_checkpoints/
 .venv/
 !data/CATATAN-SESI.md
