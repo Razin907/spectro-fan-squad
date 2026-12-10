@@ -29,7 +29,7 @@ dapat direproduksi.
    ```
 
 2. **Siapkan data primer meja:**
-   Letakkan hasil ekstrak arsip sesi primer dari penyimpanan tim ke folder `data/sesi_primer/` (sesuai daftar 16 berkas di `data/MANIFEST.json` dan catatan mutu di `data/CATATAN-SESI.md`). Sidik data resmi tim: `data_hash = c4949d6dc75b47c6c569dcdfc5812f3f`.
+   Ekstrak arsip sesi primer ke folder `data/sesi_primer/` (16 berkas sesuai daftar di `data/MANIFEST.json` dan catatan di `data/CATATAN-SESI.md`). Pastikan sidik data (`data_hash`) yang dihasilkan adalah `c4949d6dc75b47c6c569dcdfc5812f3f`.
 
 3. **Periksa split protokol (pastikan nol kebocoran kondisi):**
 
@@ -37,7 +37,7 @@ dapat direproduksi.
    python -m src.protokol.data
    ```
 
-   Pemotong `src/protokol/data.py` menurunkan audio 48 kHz ke 16 kHz, membuang 1 detik pertama per kondisi, memotong jendela 1 detik (hop 0,5 s) menjadi log-mel `(100, 64)`, mengeluarkan 4 kondisi putus Wi-Fi ESP32 (`no` 12, 13, 21, 22), dan memisahkan per `ulangan` (`1..3` latih normal 90 jendela / `4` validasi 144 jendela / `5` uji 135 jendela).
+   Skrip `src/protokol/data.py` menurunkan audio 48 kHz ke 16 kHz, membuang 1 detik pertama tiap kondisi, memotong klip 1 detik (geser 0,5 detik) menjadi log-mel `(100, 64)`, mengeluarkan kondisi putus Wi-Fi ESP32 (`no` 12, 13, 21, 22) serta kondisi tanpa pasangan geser `+2`, lalu memisahkannya per `ulangan` (`1` dan `3` untuk latih normal 63 jendela, `5` untuk validasi 126 jendela, serta `2` dan `4` untuk uji 216 jendela).
 
 4. **Jalankan seluruh jalur & bangkitkan tabel komparasi:**
 
@@ -59,6 +59,28 @@ dapat direproduksi.
 
 **Keluaran yang dihasilkan:** `results/<nim>/metrics.json`, `results/<nim>/auroc.json`, `results/baseline/metrics.json`, `results/baseline/auroc.json`, serta tabel komparasi di `reports/hasil_komparasi.md`.
 
+## Purwarupa B-min
+
+- **Jalur terpilih:** `baseline` (Isolation Forest pada 13 MFCC + Delta, 52 fitur), diekspor ke `purwarupa/model.joblib` bersama skrip `purwarupa/inferensi.py`.
+- **Alasan pemilihan:** pada protokol Sprint 2 (3 seed `1, 2, 3`), jalur ini mencapai AUROC per kondisi `0.9028 ± 0.0099` (AUROC per jendela `0.6940 ± 0.0048`), hanya memakai data normal saat pelatihan (tanpa contoh anomali), dan berjalan ringan di CPU dibanding `ae` (`cond_auroc` `0.7500`), `trf` (`0.7500`, perlu 10 kali *forward pass* per jendela), serta `tl` (ResNet18 terlalu berat).
+- **Ukuran berkas dan latensi CPU:** `216.5 KB` (`purwarupa/model.joblib`), dengan latensi rata-rata `55.42 ms` per jendela 1 detik di CPU (diukur pada 126 jendela validasi).
+- **Ambang keputusan:** `0.0000` pada skor `-decision_function` (setara persentil ke-95 skor data latih normal `ulangan-1` dan `ulangan-3`, `contamination = 0.05`).
+
+```bash
+python purwarupa/ekspor.py
+python purwarupa/inferensi.py --contoh-val
+```
+
+### Contoh hasil prediksi pada data validasi (`ulangan-5`, 5 klip)
+
+| Klip (Validasi `ulangan-5`) | Label Sebenarnya | Skor Anomali | Ambang | Prediksi |
+| --- | --- | ---: | ---: | --- |
+| `no=8, j=4 (t=3.0-4.0s)` | Normal (`0`) | `-0.0807` | `0.0000` | Normal (`0`) |
+| `no=11, j=4 (t=3.0-4.0s)` | Normal (`0`) | `-0.0625` | `0.0000` | Normal (`0`) |
+| `no=40, j=8 (t=5.0-6.0s)` | Anomali (`1`: `kertas menyentuh baling kipas`) | `+0.0891` | `0.0000` | Anomali (`1`) |
+| `no=31, j=1 (t=1.5-2.5s)` | Anomali (`1`: `benda logam jatuh di meja`) | `+0.0540` | `0.0000` | Anomali (`1`) |
+| `no=71, j=2 (t=2.0-3.0s)` | Anomali (`1`: `ujung selang pompa terangkat dari air`) | `+0.0936` | `0.0000` | Anomali (`1`) |
+
 ## Struktur
 
 ```text
@@ -67,6 +89,7 @@ src/protokol/      milik tim, DIBEKUKAN setelah Sprint 0 dengan persetujuan pemb
 data/              dataset kasus tim (tidak di-commit; lihat data/MANIFEST.json)
 models/<nim>/      milik satu anggota — kode model, run.py
 results/<nim>/     berkas hasil anggota: pred_val.npy, pred_test.npy, metrics.json
+purwarupa/         artefak model terpilih (model.joblib), ekspor.py, dan inferensi.py
 reports/individu/<nim>.md   laporan perorangan (≤ 1200 kata)
 reports/tim.md     laporan tim (6 bagian)
 AI_LOG.md          catatan pemakaian AI tim
